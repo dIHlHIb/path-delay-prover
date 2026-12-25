@@ -82,3 +82,9 @@ The proofs, programs and text were produced with heavy use of AI systems. Two in
 
 Author [dIHlHIb](https://github.com/dIHlHIb). Code is MIT licensed. The text, tables and examples are under CC BY 4.0. See [LICENSE](LICENSE).
 
+
+## Partial Lean proof
+
+The Lean proof **assumes** the continuous step: that a real trajectory cannot leave its bands during a time slab when the integer slope tests pass, that voltages agree at the joins, and that the output curve determines the first crossing. Under these hypotheses Lean proves, for every valid netlist and every accepted control table, that the delay lies in the interval the integer checker computes, over the whole range of ramp durations. It replays the three supplied examples, including [42.550953, 65.3491685] ps for `chain.net`. The circuit equations, the bounds on the currents and the 267 benchmark proofs are not covered, and the C++ programs are not verified.
+
+Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. One run took about 15 seconds with a C compiler present as `cc`. See [STATUS.md](STATUS.md) for the exact hypotheses, the coverage of each claim and the theorems that rely on native evaluation.

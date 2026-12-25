@@ -23,3 +23,6 @@ SOFTWARE.
 Text, tables and examples — Creative Commons Attribution 4.0 International
 (CC BY 4.0). This includes the paper, README, DETAILS, example netlists and
 CSV files. The license is at https://creativecommons.org/licenses/by/4.0/
+
+Lean source files and the Lean check script are licensed under MIT.
+The formalization guide (STATUS.md) is licensed under CC BY 4.0.
