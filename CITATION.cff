@@ -1,0 +1,15 @@
+cff-version: 1.2.0
+message: "Please cite the software and accompanying technical note."
+title: "path-delay-prover"
+type: software
+authors:
+  - name: "dIHlHIb"
+version: "1.0.0"
+license:
+  - MIT
+  - CC-BY-4.0
+abstract: "Integer checking of first half-supply delay bounds for a restricted family of coupled gate paths."
+keywords:
+  - circuit timing
+  - reachability
+  - interval arithmetic

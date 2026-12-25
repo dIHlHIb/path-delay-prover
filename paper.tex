@@ -1,0 +1,359 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern,amsmath,amssymb}
+\usepackage[margin=0.91in,top=0.83in,bottom=0.91in]{geometry}
+\usepackage{booktabs,xcolor}
+\usepackage[hidelinks]{hyperref}
+\definecolor{ink}{RGB}{12,48,61}
+\definecolor{teal}{RGB}{0,100,100}
+\hypersetup{pdfauthor={dIHlHIb},pdftitle={Checking first passage in a coupled gate path}}
+\newcommand{\sect}[1]{\par\medskip{\large\sffamily\bfseries\color{teal}#1}\par\nobreak\smallskip}
+\newcommand{\head}[2]{\noindent{\sffamily\bfseries\small\color{teal}PATH DELAY PROVER\hfill #1}\par
+\vspace{1mm}{\color{teal}\hrule}\vspace{4mm}
+{\LARGE\sffamily\bfseries\color{ink}#2\par}\medskip}
+\newcommand{\half}{\tfrac12}
+\newcommand{\pos}[1]{[#1]_+}
+\newcommand{\urlref}[2]{\href{#1}{\textcolor{teal}{#2}}}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{5pt}
+\setlength{\abovedisplayskip}{5pt}
+\setlength{\belowdisplayskip}{5pt}
+\raggedbottom
+\begin{document}
+\head{01 \quad SCOPE}{Checking first passage in a coupled gate path}
+{\sffamily dIHlHIb \hfill Technical note \quad December 2026}
+
+\sect{Limits of the claim}
+We bound the time from the midpoint of a rising linear ramp to the first
+half-supply hit at the output of a path of 1--32 inverting stages. The result
+concerns
+a specified 1 V square-law differential equation with linear capacitances, fixed
+side inputs and independent constant parameters. It has no calibration to silicon,
+cell libraries or a process design kit. There is no branching, reconvergence, moving
+side input, dynamic load or nonadjacent coupling. The program may return no proof.
+It certifies first passage, with no settling or monotonicity guarantee.
+
+\sect{What was known}
+Horowitz [1, \S5.4.2] derived waveform bounds for complex MOS gates using
+summed capacitor charge. Coho [2] bounded nonlinear flows from faces while
+retaining dependencies between variables. Ahmadi and Najm [3] studied how
+local supply variation can escape common supply settings. Qian and Platzer [4]
+give a separate proof checker for reachability of polynomial differential equations.
+The ideas of charge conservation, face tests, corner limitations and independent
+replay all have precedents.
+
+\urlref{https://github.com/dIHlHIb/certified-path-delay}{\texttt{certified-path-delay}} replays fixed eight-stage examples (v2 adds EKV-based paths), while this tool generates and checks certificates for user-specified square-law paths.
+
+Here we bound the normalized capacitor row both alone and with the internal
+charge of a driving stack added. An integer checker tests quadratic bands using
+signed channel bounds, two-sided tridiagonal elimination and a first-hit test.
+We contribute this construction and the reproducible comparisons below.
+
+\sect{What two corners get right}
+On 30 synthetic eight-stage paths, the larger delay from the all-high and all-low
+settings came close to a numerical search over mixed settings. The estimated mean
+shortfall was
+\textbf{0.01390\%} (0.008747 ps), compared with \textbf{6.82843\%}
+(4.173817 ps) for one vector selected by simulation from 1,000 uniform draws per path. The largest
+estimated two-corner gap was only 0.05418\%. The true worst delays are unknown. On
+at least 29 of 30 paths we prove that a feasible setting gives a longer delay than
+both common settings. The 29 positive lower bounds on the differences range from
+0.00020435 to 0.0256306 ps. The remaining case is open.
+
+For \texttt{examples/chain.net}, every delay lies in $[42.550953,65.3491685]$ ps.
+Point witnesses give a spread of at
+least 12.6202028 ps. A bound covering every admissible input need not be
+as close to a search result as a point estimate.
+
+\sect{Review status}
+The proofs, programs and text were produced with heavy use of AI systems.
+Two independent AI reviews re-derived the enclosure and comparison arguments. One
+replayed the certificates and checked selected examples with a second
+implementation. The other tested the derivations by exhaustive enumeration on
+small grids. No human expert or journal has reviewed this work.
+\newpage
+\head{02 \quad MODEL}{A common clock and two charge observations}
+Fix an arbitrary parameter vector. Let $T>0$ be the full rise time in ps, so the
+input slope is $1/T$ V/ps. Physical time $t$ is $T\tau/10$ through
+$\tau=10$, then $T+\tau-10$. Thus $x_0=\min(1,\tau/10)$ and
+$\rho=dt/d\tau$ is $T/10$ or 1. Primes denote normalized time derivatives.
+Write $x_i=1-V_i$ at odd stages and $x_i=V_i$ at even stages, and transform
+each internal voltage $z_i$ in the same way as its output. Initially $x_i=0$.
+Delay is the first time $x_n=1/2$ minus $T/2$. A touch counts.
+
+\sect{Channel and wiring}
+For gate progress $g$, diffusions $p,q$, threshold magnitude $a$ and
+$\sigma=+1$ for drive or $-1$ for opposition, define injection into $p$ by
+\[
+ J_\sigma(g,p,q;a)=\sigma k
+ \big(\pos{\sigma(g+q-1)-a}^{\,2}-\pos{\sigma(g+p-1)-a}^{\,2}\big).
+\]
+Here $[v]_+=\max(0,v)$, $a=0.35+\delta$ V, and $k=0.56$ for nMOS or
+$0.42$ for pMOS in mA/V$^2$. Injection into $q$ has opposite sign.
+Voltages may leave the rails. Keep reverse conduction.
+
+The two path-controlled switches use $g=x_{i-1}$ and $p=x_i$. Ordinarily $q=1$ on drive
+(nMOS at odd stages, pMOS at even stages) and $q=0$ on opposition. For
+a stack replace the appropriate $q$ by $z_i$. Its switch is adjacent to the
+output. Put $b=1$ for a driving stack and $b=0$ for an opposing stack,
+$\sigma=2b-1$ and $z_i(0)=b$. The other input is tied to a rail. In the gate coordinate it equals $b$, since the preceding stage has the opposite orientation. The fixed partner gives
+$K=J_\sigma(b,z_i,b;a_3)$. Its fixed parallel branch contributes
+$J_{-\sigma}(b,x_i,1-b;a_4)$. Sum the latter and the two switches to obtain
+$F_i$. An inverter has only the two switches.
+
+\begin{center}\small
+\begin{tabular}{lllll}
+\toprule
+Gate & Physical side & Internal start & Odd stack & Even stack\\
+\midrule
+NAND2 & high & low & drive nMOS & oppose nMOS\\
+NOR2 & low & high & oppose pMOS & drive pMOS\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\sect{Equations and cancellations}
+Use fF, ps and mA. Let $C_i$ be the total diagonal capacitance, $c_i$ the
+link to the preceding stage and $c_{n+1}=x_{n+1}=0$. Require
+$C_i>c_i+c_{i+1}$. Alternating coordinates make the off-diagonals positive.
+For the series switch current $J_s$ into the output, the equations are
+\[
+ c_i x'_{i-1}+C_i x'_i+c_{i+1}x'_{i+1}=\rho F_i,\qquad
+ 0.25 z'_i=\rho(K-J_s).
+\]
+Omit the second equation without a stack. Besides $x,z$, paired proofs track
+\[
+ y_i=x_i+(c_ix_{i-1}+c_{i+1}x_{i+1})/C_i,\qquad
+ w_i=y_i+0.25(z_i-1)/C_i \quad (b=1\text{ only}).
+\]
+Both $y_i$ and $w_i$ start at zero. Then $C_i y'_i=\rho F_i$ and
+$C_i w'_i=\rho(F_i-J_s+K)$. The latter cancels the series switch. Their
+difference restricts $z_i$ even when its separate band is wide. The coefficients
+stay fixed for each parameter vector throughout the trajectory.
+\newpage
+\head{03 \quad LOCAL PROOF}{Checking a whole time slab}
+\textbf{Claim.} For every accepted file and every fixed admissible parameter
+vector, the specified solution exists through the last checked slab and its first
+half-supply delay lies in the returned interval. The argument assumes correct
+execution of the integer operations and the stated model.
+
+\sect{Faces and projections}
+Divide $\tau$ into slabs of length $1/m$. Each side of each observation is a
+quadratic in the Bernstein basis $((1-r)^2,2r(1-r),r^2)$, $0\le r\le1$.
+Controls are multiples of $10^{-12}$. Enforce order at all three controls.
+A side with controls $v_0,v_1,v_2$ has affine derivative with endpoint
+values $2m(v_1-v_0),2m(v_2-v_1)$. Start at the prescribed values, then reuse the
+previous ends as starts. The checker reconstructs the input, tests every face and
+derives the event bounds itself. It needs no accuracy or convergence assumption on
+the generator.
+
+Consider a point satisfying all bands and lying on one face. We need only
+bound derivatives there. For example on $x_i=U_i$ we have
+$c_ix_{i-1}\le C_i(U^y_i-U_i)-c_{i+1}L_{i+1}$. Skip this division if the
+link is zero. On $y=U^y$ we have $z\le1+4C(U^w-U^y)$, whereas on
+$w=U^w$ we have $z\ge1+4C(U^w-U^y)$. On either upper charge face, solve for a lower bound on $x_i$ by subtracting the upper bounds of the other terms in that row. Use the lower curves and reverse the inequalities on lower faces. Each projection need only hold where the corresponding face and all other bands meet.
+
+Fix the load before projecting. A term $h/C_i$ is bounded above using the smallest
+load for $h\ge0$ and the largest for $h<0$. For $h C_i$ swap these choices.
+Nonnegative basis weights justify taking outward
+extrema separately at each control of one expression. To combine alternative
+estimates, select one whole curve. A control may then be loosened to
+restore order. Taking the tighter control at each index can fail. For instance,
+$(0,1,1)$ and $(1,1,0)$ both give $3/4$ at $r=1/2$, but their
+controlwise minimum gives only $1/2$.
+
+\sect{Signed current}
+Bound $sJ$ above, $s=\pm1$. The partials of $J$ in $p,q$ have signs
+$-,+$ weakly. Thus for $s=1$ use lower $p$, upper $q$, reversing for
+$s=-1$. Since the derivative of $[v]_+^2$ is nondecreasing, the remaining
+weak signs for gate and threshold are $s\sigma\,\mathrm{sign}(q-p)$ and
+$-s\,\mathrm{sign}(q-p)$. This covers equality and reverse conduction.
+At either slab endpoint use these extrema. If two switches prefer opposite
+gate ends, split the common gate range into 16 covering tiles, sum the two
+upper bounds in each tile, then maximize over tiles.
+
+To justify interpolation, freeze a convex mixture of gate bounds realizing
+the gate value at the instant under test. Keep its coefficient and threshold
+constant when comparing with the ends. For each quadratic argument $v$,
+let $P$ bound the positive part of all controls, $B$ bound
+$|v_0-2v_1+v_2|$, and $D$ bound $|v_2-v_0|$. Taking both gate curves
+and the smallest threshold suffices by convexity and cancellation of constants.
+Replacing $v$ by its chord costs at most $B/4$ in argument and $PB/2$ in
+squared positive part. On the chord convexity puts the function below
+the endpoint interpolant. Its deficit is at most $\min(P^2,D^2/4)$.
+Indeed the derivative is 2-Lipschitz, so the tangent remainders at the
+ends are at most squared distances. Their weighted sum is bounded by
+$r(1-r)D^2$. Add $PB/2$ for either sign and this deficit only for a
+negative weight, scaled by absolute coefficient, at both ends. This gives
+an affine majorant for every frozen choice, hence for every instant,
+even if different endpoint tiles attain the maxima.
+\newpage
+\head{04 \quad GLOBAL PROOF}{From current bounds to a first hit}
+\sect{Two-sided elimination}
+The unknown voltage matrix is symmetric, strictly diagonally dominant
+with positive diagonal, hence positive definite. Write $H_i=\rho F_i$.
+Substitution from the left gives $d_1=C_1$, $P_0=x'_0$ and
+\[
+ d_i=C_i-c_i^2/d_{i-1}\quad(i>1),\qquad
+ P_i=(H_i-c_iP_{i-1})/d_i,\quad
+ x'_i=P_i-c_{i+1}x'_{i+1}/d_i .
+\]
+From the right take $e_n=C_n$, $Q_{n+1}=0$ and
+$e_i=C_i-c_{i+1}^2/e_{i+1}$ for $i<n$,
+$Q_i=(H_i-c_{i+1}Q_{i+1})/e_i$. At the face of interest this yields
+\[
+ x'_i=\frac{H_i-c_iP_{i-1}-c_{i+1}Q_{i+1}}
+                 {d_i-c_{i+1}^2/e_{i+1}},
+\]
+omitting the last denominator correction at $n$. Use $x'_0=1/10$ on
+the ramp, zero afterwards. Subtracted messages take the opposite sign.
+The checker may reuse enclosures from a larger set away from the face.
+Every positive fixed scaling or division of an affine bound is affine, so
+taking outward extrema at its ends remains safe. This also applies to
+$\rho\in[T_{\min}/10,T_{\max}/10]$ on the ramp. Require positive
+pivot intervals throughout. The direct equations give the other derivatives.
+
+\sect{Containment and continuation}
+On each upper face the proposed derivative must strictly exceed the
+majorant of the actual derivative. Apply the same test to negated lower
+faces. Two endpoint checks suffice since both lines are affine. Integer
+ceilings implement outward upper bounds, including negative quotients.
+The checker uses signed 128-bit intermediates, rejects out-of-range controls
+and quotients, and is built with signed overflow traps.
+
+At a slab start every zero slack has positive right derivative and every
+other slack is positive. Thus all finitely many slacks are strictly positive on a
+common short interval to the right, even where several faces meet at the start. At
+any first later zero the left derivative would be nonpositive,
+contradicting the face test, also at a slab end. The reduced voltage field is
+locally Lipschitz since the channel law is continuously differentiable.
+Bounded voltages on a finite slab imply bounded velocity, hence a limit
+and local continuation at any premature endpoint. Restart with the same
+state on the next slab, in particular at the ramp knot.
+
+\sect{Event and clock}
+All earlier final-output upper controls lie strictly below $1/2$. In the first
+possible hit slab check this on a prefix with controls
+$v_0,(1-r)v_0+rv_1,v(r)$. At the late time require a lower value strictly
+above $1/2$. Bisection retains a verified prefix and a verified late sample,
+without assuming a monotone waveform. Continuity gives a first hit between
+them. Its delay is $T(\tau-5)/10$ on the ramp and $T/2+\tau-10$ later.
+This increases in $\tau$ and is affine in $T$ at fixed $\tau$. Take the
+minimum over both durations at the early endpoint and maximum at the late
+endpoint. This proves the claim.
+\newpage
+\head{05 \quad EXPERIMENT}{A strict miss can be very small}
+\sect{Protocol}
+Generate the first 30 paths from Python's \texttt{Random(8501)}, each with
+eight stages drawn uniformly from INV, NAND2 and NOR2, links 0--90 aF, load centers 900--1,200 aF
+with radius 35 aF, duration centers 7,000--13,000 fs with radius 1,000 fs,
+and offsets $\pm30$ mV. Center and link draws are uniform integers.
+The two common vertices set every coordinate high (SS) or low (FF).
+The opposed rule reverses the thresholds of opposing devices at each vertex.
+These names describe artificial shortcuts. Foundry models can specify
+several device characteristics and additional skew corners [5].
+
+Use physical-voltage RK4 with a ramp-aligned grid and linear event interpolation.
+To search for slow and fast points, flip one endpoint at a time at 12 steps/ps,
+taking up to five sweeps from each of three starts (common, opposed and a fixed
+mixed pattern).
+Rescore the chosen points at 100 steps/ps. The common and opposed starts are based
+on SS for the slow search and FF for the fast search. Budgets differ.
+
+For path $j=1,\ldots,30$ use 1,000 MT19937 vectors (seed $85000+j$),
+one 32-bit word divided by $2^{32}$ per axis, mapped affinely into the box.
+The 6 and 12 steps/ps grids selected the same index on every path. Refine the
+12-grid winner at 100.
+Enclose its exact dyadic coordinates in integer subintervals and certify those.
+The proof compares the selected vector with a witness. It leaves the true maximum
+over all 1,000 draws unresolved. No distribution is calibrated.
+The estimated mean gaps for the first 10, 100 and 1,000 samples were
+9.84831\%, 8.02140\% and 6.82843\%. Thresholding the same fractions
+at one half to draw 1,000 vertices gave 2.74967\%. These extra diagnostics
+illustrate sensitivity to budget and distribution.
+
+\sect{Arithmetic of the comparison}
+Write $[L,U]$ for the outer proof, $S$ for a slow witness lower bound,
+$F$ for a fast witness upper bound, $M$ for the true supremum and
+$[a,b]$ for a candidate interval, maximizing endpoints separately for pairs.
+Here $0<L\le F<S\le M\le U$. Thus width divided by true spread is
+at most $(U-L)/(S-F)$, and relative excess of $U$ is at most $U/S-1$.
+For a feasible candidate with $0<a\le D\le b$, we have $D\le M$ and
+\[
+ \max(0,1-b/S)\le 1-D/M\le 1-a/U .
+\]
+A strict miss requires positive separation in this test. Average percentages
+with equal path weights. Estimates use simulated candidate and search delays in
+place of $D$ and $M$. Bounds in the last column concern $M$ itself.
+\begin{center}\small
+\begin{tabular}{lrrr}
+\toprule
+Candidate & Proved misses & Mean estimate & Certified mean gap\\
+\midrule
+SS/FF & 29/30 & 0.01390\% & $[0.00918,7.10407]$\%\\
+Opposed pair & 30/30 & 0.11306\% & $[0.10063,7.20252]$\%\\
+Selected uniform draw & 30/30 & 6.82843\% & $[6.56285,13.70117]$\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+The mean relative excess of $U$ is at most 7.680\%. Neither a certified sample maximum
+nor a population miss probability follows from these results.
+\newpage
+\head{06 \quad EVIDENCE}{Where the common vertices fall short}
+The margin $S-\max(b_{\rm SS},b_{\rm FF})$, when positive, is a proved lower bound in ps.
+An em dash means unresolved. The last column in each block gives the
+numerical shortfall of the two vertices in percent against the search.
+\begin{center}
+\renewcommand{\arraystretch}{1.14}
+\begin{tabular}{lrr@{\qquad\quad}lrr}
+\toprule
+Path & Proved margin & Est.\ \% & Path & Proved margin & Est.\ \%\\
+\midrule
+r01 & 0.0011008125 & 0.00348 & r16 & 0.00500175 & 0.01284\\
+r02 & 0.0026085 & 0.01129 & r17 & 0.00203336 & 0.00538\\
+r03 & 0.00413525 & 0.01076 & r18 & 0.005956875 & 0.01282\\
+r04 & 0.006163625 & 0.01340 & r19 & 0.009186275 & 0.01486\\
+r05 & 0.00280015625 & 0.01427 & r20 & 0.004896375 & 0.01050\\
+r06 & 0.0038442 & 0.00831 & r21 & 0.00323765625 & 0.01730\\
+r07 & 0.006795625 & 0.01294 & r22 & 0.0015662 & 0.00652\\
+r08 & 0.00658640625 & 0.01537 & r23 & 0.00646859375 & 0.01562\\
+r09 & 0.0036585 & 0.01300 & r24 & 0.0103321875 & 0.01978\\
+r10 & 0.00050324 & 0.00125 & r25 & 0.003903 & 0.01208\\
+r11 & 0.00231824 & 0.00521 & r26 & 0.01081921875 & 0.02338\\
+r12 & 0.00150824 & 0.00506 & r27 & --- & 0.00000\\
+r13 & 0.0197412 & 0.04346 & r28 & 0.0256306 & 0.05418\\
+r14 & 0.0114764 & 0.02652 & r29 & 0.00020435 & 0.00090\\
+r15 & 0.006260625 & 0.01675 & r30 & 0.002897375 & 0.00988\\
+\bottomrule
+\end{tabular}
+\end{center}
+On r29, changing just the fifth gate's opposing switch threshold from
+$+30$ to $-30$ mV offset gives $S=56.823985625$ ps against a corner
+upper endpoint of $56.823781275$ ps. All 29 witnesses keep the high
+duration and loads and lower one to four opposing thresholds. They provide
+no proof of optimality. On r27 the same vector serves as SS and the witness.
+
+\sect{Length checks}
+For lengths 8, 16 and 32 we also repeated an inverter with a 100 aF link,
+and the eight-stage motif with 50 or 80 aF links. Each device has its own
+offset. The largest certified width-to-spread caps across the three paths
+at each length are 1.807, 2.244 and 2.545, respectively, rounded up.
+There is no uniform scaling theorem. See \texttt{lengths.csv} for individual
+bounds and \texttt{comparison.csv} for all random cases.
+
+\sect{Sources}
+{\small
+[1] M. A. Horowitz. \urlref{https://vlsiweb.stanford.edu/people/alum/pdf/8401_Horowitz_TimingModels.pdf}{Timing Models for MOS Circuits}. Stanford, 1984, \S5.4.2.
+
+[2] M. R. Greenstreet and I. Mitchell. \urlref{https://www.cs.ubc.ca/~mrg/mypapers/hs99.pdf}{Reachability Analysis Using Polygonal Projections}.
+HSCC, 1999.
+
+[3] R. Ahmadi and F. N. Najm. \urlref{https://www.eecg.utoronto.ca/~najm/papers/iccad03-rubil.pdf}{Timing Analysis in Presence of Power Supply and Ground Voltage Variations}. ICCAD, 2003.
+
+[4] L. Qian and A. Platzer. \urlref{https://arxiv.org/abs/2611.25303}{Proof Checking Continuous Reachability}.
+Preprint, arXiv 2611.25303, 2026.
+
+[5] GlobalFoundries. \urlref{https://gf180mcu-pdk.readthedocs.io/en/latest/analog/model_parameters/HV/HV_2_4.html}{GF180MCU PDK, MOSFET Fixed Corner Models}, \S2.4.
+}
+\end{document}
+

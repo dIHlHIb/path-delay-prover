@@ -1,0 +1,3 @@
+# Output crosses while the input is still rising.
+RAMP 29000 30000
+INV 500 530 0 -25 30 -30 10

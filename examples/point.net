@@ -1,0 +1,4 @@
+# Fixed duration, loads and offsets. Both switches drive through stacks.
+RAMP 10000 10000
+NAND2 1000 1000 0 -10 -10 0 0 7 7 20 20
+NOR2  1000 1000 0 11 11 -9 -9 0 0 -6 -6

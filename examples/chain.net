@@ -1,0 +1,11 @@
+# Rising input, full ramp time in fs
+RAMP 9000 11000
+# gate   total load (aF)   link (aF)   offsets (mV) in drive, oppose, stack partner, parallel order
+INV       975 1025  80   -30 30 -30 30
+NAND2     975 1025  80   -30 30 -30 30 -30 30 -30 30
+NOR2      975 1025  80   -30 30 -30 30 -30 30 -30 30
+NOR2      975 1025  80   -30 30 -30 30 -30 30 -30 30
+NAND2     975 1025  80   -30 30 -30 30 -30 30 -30 30
+INV       975 1025  80   -30 30 -30 30
+INV       975 1025  80   -30 30 -30 30
+INV       975 1025  80   -30 30 -30 30
