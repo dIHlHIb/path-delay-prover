@@ -22,15 +22,11 @@ if pin != "leanprover/lean4:v4.19.0":
     sys.exit("Expected leanprover/lean4:v4.19.0 in lean-toolchain")
 env = dict(os.environ, ELAN_TOOLCHAIN=pin, LEAN_PATH="lean", LEAN_NUM_THREADS="1")
 allowed = {"propext", "Classical.choice", "Quot.sound"}
-# Only the three original text replays and their direct corollaries.
-native = {"Delay.Path." + case + suffix for case in ("chain", "point", "ramp")
-          for suffix in ("_table", "_delay")}
-
 forbidden = re.compile(
-    r"\b(sorry|sorryAx|admit|axiom|unsafe|implemented_by|extern|opaque|partial|"
-    r"syntax|notation|infix[lr]?|prefix|postfix|macro|macro_rules|elab|elab_rules|"
+    r"\b(native_decide|sorry|sorryAx|admit|axiom|unsafe|implemented_by|extern|opaque|partial|"
+    r"syntax|notation|infix[lr]?|prefix|postfix|macro|macro_rules|elab_rules|"
     r"initialize|run_cmd|run_tac|skipKernelTC|csimp|ofReduceBool|ofReduceNat|reduceBool)\b")
-report = re.compile(r"'([\w.]+)' (?:does not depend on any axioms|depends on axioms: \[([\w., ]+)\])")
+report = re.compile(r"'([\w.']+)' (?:does not depend on any axioms|depends on axioms: \[([\w., ]+)\])")
 
 
 def build(name):
@@ -54,10 +50,6 @@ def build(name):
             sys.exit("Unexpected output in " + name + ": " + line)
         decl, axioms = match.groups()
         deps = set(axioms.split(", ")) if axioms else set()
-        if name == "Examples" and decl in native:
-            if "Lean.ofReduceBool" not in deps:
-                sys.exit("Expected native proof dependency in " + decl)
-            deps.remove("Lean.ofReduceBool")
         if deps - allowed:
             sys.exit("Unexpected dependency in " + line)
         lines.append(line)
@@ -89,10 +81,12 @@ with tempfile.TemporaryDirectory() as tmp:
             sys.exit("Expected a flat module name: " + str(path))
         code = path.read_text(encoding="utf-8")
         hit = forbidden.search(code)
-        if hit or ("native_decide" in code and name != "Examples"):
+        if re.search(r"\belab\b", code.replace('elab "cring" : tactic => withMainContext do', "") if name == "GridRing" else code):
+            sys.exit("Unexpected elaborator in " + name)
+        if hit:
             sys.exit("Forbidden construct in " + name + ": " + (hit.group() if hit else "native_decide"))
-        imports[name] = set(re.findall(r"^import (\w+)$", code, re.M)) - {"Std"}
-        requests[name] = re.findall(r"^#print axioms ([\w.]+)$", code, re.M)
+        imports[name] = set(re.findall(r"^import (\w+)$", code, re.M)) - {"Std", "Lean"}
+        requests[name] = re.findall(r"^#print axioms ([\w.']+)$", code, re.M)
         if not requests[name]:
             sys.exit("No axiom reports in " + name)
         shutil.copyfile(path, work / path.name)

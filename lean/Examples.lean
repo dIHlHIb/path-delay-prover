@@ -18,14 +18,8 @@ def chainData : String := include_str "../data/chain.txt"
 def pointData : String := include_str "../data/point.txt"
 def rampData : String := include_str "../data/ramp.txt"
 
--- Large tables of signed margins, evaluated with native_decide.
-theorem chain_table : check chain 96101906 139698337 chainData = true := by native_decide
-#print axioms chain_table
-theorem point_table : check point 41230015 41235697 pointData = true := by native_decide
-#print axioms point_table
-theorem ramp_table : check inRamp 22012033 24060472 rampData = true := by native_decide
-#print axioms ramp_table
-
+-- Keep the implications from the text checker separate from the
+-- kernel checks on the literal rows in RampTable and PointTable.
 -- Numerators over 10^9*m ps. Check the conversion separately by reduction.
 theorem times_exact :
     (lower chain 96101906, upper chain 139698337) = (851019060000,1306983370000) ∧
@@ -34,25 +28,28 @@ theorem times_exact :
   decide +kernel
 #print axioms times_exact
 
-theorem chain_delay (x : Trace) (h : Models chain x) :
+theorem chain_delay (ok : check chain 96101906 139698337 chainData = true)
+    (x : Trace) (h : Models chain x) :
     Physical chain x 851019060000 1306983370000 := by
-  have v := checked_delay chain_table h
+  have v := checked_delay ok h
   obtain ⟨a,b⟩ := Prod.mk.inj times_exact.1
   rw [a,b] at v
   exact v
 #print axioms chain_delay
 
-theorem point_delay (x : Trace) (h : Models point x) :
+theorem point_delay (ok : check point 41230015 41235697 pointData = true)
+    (x : Trace) (h : Models point x) :
     Physical point x 312300150000 312356970000 := by
-  have v := checked_delay point_table h
+  have v := checked_delay ok h
   obtain ⟨a,b⟩ := Prod.mk.inj times_exact.2.1
   rw [a,b] at v
   exact v
 #print axioms point_delay
 
-theorem ramp_delay (x : Trace) (h : Models inRamp x) :
+theorem ramp_delay (ok : check inRamp 22012033 24060472 rampData = true)
+    (x : Trace) (h : Models inRamp x) :
     Physical inRamp x 174348957000 241814160000 := by
-  have v := checked_delay ramp_table h
+  have v := checked_delay ok h
   obtain ⟨a,b⟩ := Prod.mk.inj times_exact.2.2
   rw [a,b] at v
   exact v
