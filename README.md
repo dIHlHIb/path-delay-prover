@@ -1,5 +1,7 @@
 # path-delay-prover
 
+**PARTIAL Lean proof.** Lean does not yet prove that circuit solutions exist and continue for **every parameter vector**, or derive the analytic bounds those solutions must satisfy. The full circuit guarantee still relies on the [paper](paper.pdf). [Lean coverage and hypotheses](STATUS.md).
+
 How long can a signal take to travel through a chain of logic gates? Give this tool the gates and ranges for input rise time, loads and transistor thresholds. It tries to prove a delay range that covers **every combination** in this simplified model. You can use the result to check a timing estimate or show that testing just two extreme settings misses a slower case.
 
 Delay starts at the rising input’s midpoint and ends when the last output **first** reaches half the supply voltage. The tool proposes bounds on the waveforms, then checks them with integer arithmetic. The [paper](paper.pdf) gives the model, proof and results.
@@ -78,13 +80,16 @@ One batch of 1,000 independent-axis uniform pseudorandom vectors is a reproducib
 
 ## Review and license
 
-The proofs, programs and text were produced with heavy use of AI systems. Two independent AI reviews re-derived the enclosure and comparison arguments. One replayed the certificates and checked selected examples with a second implementation. The other tested the derivations by exhaustive enumeration on small grids. No human expert or journal has reviewed this work.
+The proofs, programs and text were written with heavy use of AI systems. Two independent AI reviews of the original paper re-derived the enclosure and comparison arguments. One replayed the certificates and checked selected examples with a second implementation. The other tested the derivations by exhaustive enumeration on small grids. An independent AI reader compared the main added Lean statements with the text; the generated data-chunk files were not read one by one. No human expert or journal has reviewed this work.
 
 Author [dIHlHIb](https://github.com/dIHlHIb). Code is MIT licensed. The text, tables and examples are under CC BY 4.0. See [LICENSE](LICENSE).
 
-
 ## Partial Lean proof
 
-The Lean proof **assumes** the continuous step: that a real trajectory cannot leave its bands during a time slab when the integer slope tests pass, that voltages agree at the joins, and that the output curve determines the first crossing. Under these hypotheses Lean proves, for every valid netlist and every accepted control table, that the delay lies in the interval the integer checker computes, over the whole range of ramp durations. It replays the three supplied examples, including [42.550953, 65.3491685] ps for `chain.net`. The circuit equations, the bounds on the currents and the 267 benchmark proofs are not covered, and the C++ programs are not verified.
+[`Delay.Path.waveDelay`](lean/WaveEnd.lean) applies to any table accepted by the Lean text checker, given consistent, arbitrarily precise readings at rational times, a zero-start output with a rate bound, the prescribed initial observations and signed increment bounds on the decoded slabs. It proves that the represented output first touches half supply, gives the exact downward and upward tick rounding, and bounds physical delay for every represented ramp duration in range. A touch counts even without a sign change. Acceptance still requires a strictly above-half lower bound at the supplied late tick. The hit may occur during the ramp, at its end or later.
 
-Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. One run took about 15 seconds with a C compiler present as `cc`. See [STATUS.md](STATUS.md) for the exact hypotheses, the coverage of each claim and the theorems that rely on native evaluation.
+Lean checks individual current and charge bounds, the pivot sweeps and the two arrays of messages used in the voltage solve. The link from the full face calculation to the required increment bounds remains open. The paper’s first-touch and clock arguments now have conditional Lean proofs. The C++ programs and the 267 benchmark proofs remain outside Lean.
+
+For the decoded ramp and point tables the kernel checks 241 and 413 slabs respectively. Under the stated hypotheses the intervals are [5.44840490625, 7.5566925] ps and [15.6150075, 15.6178485] ps. The interpolating examples establish consistency of those hypotheses. They do not establish that the curves solve the circuit equations. The original text replays for all three examples use native evaluation, including the 1,397-slab chain with [42.550953, 65.3491685] ps conditional on `Models`.
+
+Run `sh check.sh` with Python 3 and Lean 4.19.0 on PATH, or set `LEAN` to the executable. [STATUS.md](STATUS.md) lists the exact premises and the six declarations in `Examples.lean` that rely on native evaluation. The main theorem and the decoded ramp and point results have no such dependency.
