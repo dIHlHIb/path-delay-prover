@@ -1,6 +1,6 @@
 # path-delay-prover
 
-**Lean verifies the circuit delay guarantee for accepted Lean tables.** The ramp and point examples have checked delay intervals for every admissible parameter vector in the stated model. [Lean coverage and limits](STATUS.md).
+**Lean verifies the circuit delay guarantee for accepted Lean tables.** The ramp and point examples have checked delay intervals for every admissible parameter vector in the stated model. The CLI checks a PDP1 binary against a canonical netlist in C++. Lean’s `fromFile` decodes text given a separate network and tick indices. Matching those inputs, units and output to a CLI run is external to Lean. [Lean coverage and limits](STATUS.md).
 
 How long can a signal take to travel through a chain of logic gates? Give this tool the gates and ranges for input rise time, loads and transistor thresholds. It tries to prove a delay range that covers **every combination** in this simplified model. You can use the result to check a timing estimate or show that testing just two extreme settings misses a slower case.
 
@@ -66,7 +66,7 @@ On 30 synthetic eight-stage paths, we compared two common settings (all paramete
 |---|---:|---:|---:|---:|
 | SS/FF, both common vertices | 29/30 | 0.008747 | 0.01390% | 0.00918–7.10407% |
 | Opposed pair | 30/30 | 0.068772 | 0.11306% | 0.10063–7.20252% |
-| Selected uniform draw, 1,000 per path | 30/30 | 4.173817 | 6.82843% | 6.56285–13.70117% |
+| Numerically selected vector, then enclosed (1,000 draws per path) | 30/30 | 4.173817 | 6.82843% | 6.56285–13.70117% |
 
 The search proposes a setting called a witness. On each path, subtract the higher of the two corner upper bounds from the witness’s lower bound. This proves that the two settings miss a slower point on **at least 29 of 30 paths**. The 29 positive lower bounds on the gap range from **0.00020435 to 0.0256306 ps**. On r29 a single change at stage 5 gives 56.823985625 − 56.823781275 = 0.00020435 ps. All 29 witnesses retain the high loads and ramp duration and lower one to four opposing thresholds. On r27 the search returned SS itself. This leaves its worst-case status open. Across the 30 paths, the mean relative excess of the proved upper bounds over the true worst delays is at most 7.680%.
 
